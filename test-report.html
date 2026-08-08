@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><link rel="stylesheet" href="report/report.css"></head>
+<body>
+<div id="reportStatus" class="sr-only"></div>
+<div class="report"><header class="report-header"><div class="header-left"><h1 class="report-title">Test</h1><div class="page-url"><span id="headerUrl"></span></div></div><div class="header-right"><span id="headerTimestamp" class="timestamp"></span></div></header>
+<div id="aiStatusBanner" class="ai-banner hidden"></div>
+<section class="section score-section"><h2 class="section-title">综合评分</h2><div class="score-main"><div class="score-circle"><svg class="score-svg" viewBox="0 0 120 120"><circle class="score-bg" cx="60" cy="60" r="54"/><circle id="overallCircle" class="score-fill" cx="60" cy="60" r="54"/></svg><div class="score-inner"><span id="scoreLabel" class="score-number"></span><span class="score-label">/100</span></div></div><div class="score-grade"><span id="scoreGradeText" class="grade-text"></span><span id="scoreDesc" class="grade-desc"></span></div></div><div id="categoryScores" class="category-scores"></div></section>
+<section class="section"><h2 class="section-title">核心网页指标</h2><div id="vitalsGrid" class="vitals-grid"></div></section>
+<section id="interactionProbeSection" class="section hidden"><div id="interactionProbeStatus"></div><div id="interactionProbeResults"></div><button id="runInteractionProbeBtn" class="rescan-btn">开始测试</button></section>
+<section class="section"><div id="timelineSection"></div></section>
+<section class="section"><h2 class="section-title">资源分析</h2><div id="resourceSummary" class="resource-summary"></div><div id="resourceChart" class="resource-chart"></div></section>
+<section class="section"><div id="domMemorySection"></div></section>
+<section id="issuesSection" class="section"><div id="issuesContainer"></div></section>
+<section id="optimizationsSection" class="section"><div id="optimizationsContainer"></div></section>
+<section id="aiInsightsSection" class="section hidden"></section>
+<footer class="report-footer"><hr class="footer-divider"><span>perf-agent</span></footer></div>
+<button id="rescanBtn" class="rescan-btn">重新扫描</button>
+<button id="backBtn" class="back-btn">返回页面</button>
+<script src="utils/runtime-utils.js"></script>
+<script src="report/report.js"></script>
+</body></html>

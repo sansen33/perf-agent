@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PerfAgent - H5 性能分析报告</title>
+  <link rel="stylesheet" href="report.css">
+</head>
+<body>
+  <div id="reportStatus" class="sr-only" role="status" aria-live="polite"></div>
+
+  <div class="report">
+    <!-- Header -->
+    <header class="report-header">
+      <div class="header-left">
+        <h1 class="report-title">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5" aria-hidden="true">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          H5 性能分析报告
+        </h1>
+        <div class="page-url" id="pageUrl">--</div>
+      </div>
+      <div class="header-right">
+        <div class="timestamp" id="timestamp">--</div>
+        <button id="backBtn" class="back-btn" aria-label="返回目标页面">返回页面</button>
+        <button id="rescanBtn" class="rescan-btn" aria-label="重新扫描">重新扫描</button>
+        <button id="exportBtn" class="back-btn" aria-label="导出 HTML 报告">导出 HTML</button>
+      </div>
+    </header>
+
+    <!-- AI Status Banner -->
+    <div id="aiStatusBanner" class="ai-banner hidden"></div>
+
+    <!-- Overall Score -->
+    <section class="section score-section">
+      <div class="score-main">
+        <div class="score-circle">
+          <svg viewBox="0 0 160 160" class="score-svg" aria-label="综合评分" role="img">
+            <circle cx="80" cy="80" r="70" class="score-bg"/>
+            <circle cx="80" cy="80" r="70" class="score-fill" id="overallRing"/>
+          </svg>
+          <div class="score-inner">
+            <span class="score-number" id="overallScore">--</span>
+            <span class="score-label">综合评分</span>
+          </div>
+        </div>
+        <div class="score-grade" id="scoreGrade"></div>
+      </div>
+
+      <div class="category-scores" id="categoryScores"></div>
+    </section>
+
+    <!-- Core Web Vitals -->
+    <section class="section">
+      <h2 class="section-title">核心网页指标（Core Web Vitals）</h2>
+      <div class="vitals-grid" id="vitalsGrid"></div>
+    </section>
+
+    <!-- Interaction Probe -->
+    <section class="section hidden" id="interactionProbeSection">
+      <h2 class="section-title">长列表滚动交互测试</h2>
+      <div id="interactionProbeStatus">尚未执行交互响应测试。测试会短暂滚动当前页面并恢复原位置。</div>
+      <button id="runInteractionProbeBtn" class="rescan-btn" aria-label="测试当前页面的长列表滚动交互响应">开始测试</button>
+      <div id="interactionProbeResults"></div>
+    </section>
+
+    <!-- Navigation Timeline -->
+    <section class="section">
+      <h2 class="section-title">导航时间线</h2>
+      <div class="timeline" id="navTimeline"></div>
+    </section>
+
+    <!-- Resource Analysis -->
+    <section class="section">
+      <h2 class="section-title">资源分析</h2>
+      <div class="resource-summary" id="resourceSummary"></div>
+      <div class="resource-chart" id="resourceChart"></div>
+    </section>
+
+    <!-- DOM & Memory -->
+    <section class="section">
+      <h2 class="section-title">DOM &amp; 内存</h2>
+      <div class="dom-memory-grid" id="domMemoryGrid"></div>
+    </section>
+
+    <!-- Key Issues (local) -->
+    <section class="section" id="issuesSection">
+      <h2 class="section-title">关键问题 <span class="section-source">本地规则分析</span></h2>
+      <div class="issues-list" id="issuesList">
+        <div class="empty-state">当前已采集指标未发现明显性能瓶颈</div>
+      </div>
+    </section>
+
+    <!-- Optimization Plan (local) -->
+    <section class="section" id="optimizationsSection">
+      <h2 class="section-title">优化方案</h2>
+      <div class="optimizations-list" id="optimizationsList">
+        <div class="empty-state">当前已采集指标未发现明显性能瓶颈</div>
+      </div>
+    </section>
+
+    <!-- AI Insights Section -->
+    <section class="section hidden" id="aiInsightsSection">
+      <h2 class="section-title">AI 增强分析</h2>
+      <div id="aiIssuesContainer"></div>
+      <div id="aiOptimizationsContainer"></div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="report-footer">
+      <span>perf-agent v1.0</span>
+      <span class="footer-divider">|</span>
+      <span>数据仅在本地分析，AI 为可选增强</span>
+    </footer>
+  </div>
+
+  <script src="../utils/runtime-utils.js"></script>
+  <script src="report.js"></script>
+</body>
+</html>
