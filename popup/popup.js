@@ -4,17 +4,45 @@
 const scanBtn = document.getElementById('scanBtn');
 const statusEl = document.getElementById('status');
 const statusText = document.getElementById('statusText');
+const completedEl = document.getElementById('completed');
+const viewReportBtn = document.getElementById('viewReportBtn');
 const errorEl = document.getElementById('error');
 const configBtn = document.getElementById('configBtn');
 const pageHint = document.getElementById('pageHint');
 
 let activeTabId = null;
 
-async function startScan() {
-  scanBtn.disabled = true;
-  statusEl.classList.remove('hidden');
-  statusEl.setAttribute('aria-busy', 'true');
+function setState(state) {
+  // Hide all feedback panels
+  statusEl.classList.add('hidden');
+  completedEl.classList.add('hidden');
   errorEl.classList.add('hidden');
+
+  switch (state) {
+    case 'ready':
+      scanBtn.disabled = false;
+      statusEl.setAttribute('aria-busy', 'false');
+      break;
+    case 'scanning':
+      scanBtn.disabled = true;
+      statusEl.classList.remove('hidden');
+      statusEl.setAttribute('aria-busy', 'true');
+      break;
+    case 'completed':
+      scanBtn.disabled = true;
+      completedEl.classList.remove('hidden');
+      statusEl.setAttribute('aria-busy', 'false');
+      break;
+    case 'error':
+      scanBtn.disabled = false;
+      errorEl.classList.remove('hidden');
+      statusEl.setAttribute('aria-busy', 'false');
+      break;
+  }
+}
+
+async function startScan() {
+  setState('scanning');
 
   try {
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -25,10 +53,7 @@ async function startScan() {
     // Reject unscannable URLs before sending SCAN_PAGE
     if (!RuntimeUtils.isScannableUrl(tab.url)) {
       errorEl.textContent = '当前页面无法扫描';
-      errorEl.classList.remove('hidden');
-      statusEl.classList.add('hidden');
-      statusEl.setAttribute('aria-busy', 'false');
-      scanBtn.disabled = false;
+      setState('error');
       errorEl.focus();
       return;
     }
@@ -42,20 +67,14 @@ async function startScan() {
       if (chrome.runtime.lastError) {
         // Connection lost (service worker may have restarted)
         errorEl.textContent = '扩展通信失败，请重新打开弹窗';
-        errorEl.classList.remove('hidden');
-        statusEl.classList.add('hidden');
-        statusEl.setAttribute('aria-busy', 'false');
-        scanBtn.disabled = false;
+        setState('error');
         return;
       }
       if (response?.success) {
-        window.close();
+        setState('completed');
       } else {
         errorEl.textContent = response?.error || '扫描失败';
-        errorEl.classList.remove('hidden');
-        statusEl.classList.add('hidden');
-        statusEl.setAttribute('aria-busy', 'false');
-        scanBtn.disabled = false;
+        setState('error');
       }
     });
 
@@ -66,10 +85,7 @@ async function startScan() {
 
   } catch (err) {
     errorEl.textContent = err.message;
-    errorEl.classList.remove('hidden');
-    statusEl.classList.add('hidden');
-    statusEl.setAttribute('aria-busy', 'false');
-    scanBtn.disabled = false;
+    setState('error');
   }
 }
 
@@ -87,6 +103,12 @@ chrome.runtime.onMessage.addListener((message) => {
 });
 
 scanBtn.addEventListener('click', startScan);
+
+viewReportBtn.addEventListener('click', () => {
+  // Report already opened by background — close popup to reveal it
+  window.close();
+});
+
 configBtn.addEventListener('click', async () => {
   try {
     await chrome.runtime.openOptionsPage();

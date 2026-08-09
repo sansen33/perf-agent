@@ -478,6 +478,26 @@ function renderDomMemory(report) {
 
 // ---- Issues (local) ------------------------------------------------------
 function renderIssues(report) {
+  // Priority summary — compute critical+high count for score section banner
+  const summaryEl = document.getElementById('prioritySummary');
+  if (summaryEl) {
+    if (!Array.isArray(report.keyIssues)) {
+      summaryEl.textContent = '--';
+      summaryEl.className = 'priority-summary priority-summary--missing';
+    } else if (report.keyIssues.length === 0) {
+      summaryEl.textContent = '0';
+      summaryEl.className = 'priority-summary priority-summary--none';
+    } else {
+      let count = 0;
+      for (const issue of report.keyIssues) {
+        const sev = RuntimeUtils.normalizeEnum(issue.severity, VALID_SEVERITY, 'medium');
+        if (sev === 'critical' || sev === 'high') count++;
+      }
+      summaryEl.textContent = String(count);
+      summaryEl.className = count > 0 ? 'priority-summary' : 'priority-summary priority-summary--none';
+    }
+  }
+
   const issues = report.keyIssues || [];
   const el = document.getElementById('issuesList');
   el.innerHTML = '';
@@ -510,6 +530,7 @@ function renderIssues(report) {
 
     if (issue.metric) {
       const metric = document.createElement('span');
+      metric.className = 'issue-metric';
       metric.textContent = issue.metric;
       header.appendChild(metric);
     }

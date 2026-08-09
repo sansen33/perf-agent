@@ -206,6 +206,43 @@ body {
   outline-offset: 2px;
 }
 
+/* Completed */
+.completed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--good-bg);
+  border: 1px solid rgba(52, 211, 153, 0.25);
+  border-radius: 10px;
+  width: 100%;
+  font-size: 13px;
+  color: var(--green);
+}
+
+.view-report-btn {
+  padding: 4px 12px;
+  background: var(--green);
+  color: var(--bg);
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+.view-report-btn:hover {
+  background: #22c55e;
+}
+
+.view-report-btn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
 
 .config-btn {
   display: flex;
