@@ -811,6 +811,10 @@ test('renderResources regression', async (t) => {
       onMessage: { addListener() {} },
       sendMessage() { return Promise.resolve({ report: null }); },
       get lastError() { return undefined; }
+    },
+    storage: {
+      session: { get: async () => ({}) },
+      local: { get: async () => ({}) }
     }
   };
 
@@ -1926,6 +1930,10 @@ test('Report rendering states', async (t) => {
       onMessage: { addListener() {} },
       sendMessage() { return Promise.resolve({ report: null }); },
       get lastError() { return undefined; }
+    },
+    storage: {
+      session: { get: async () => ({}) },
+      local: { get: async () => ({}) }
     }
   };
 

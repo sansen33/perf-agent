@@ -7,9 +7,13 @@
   <link rel="stylesheet" href="report.css">
 </head>
 <body>
+  <div id="initLoading" class="loading-overlay">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">加载报告中...</div>
+  </div>
   <div id="reportStatus" class="sr-only" role="status" aria-live="polite"></div>
 
-  <div class="report">
+  <div class="report hidden" id="reportRoot">
     <!-- Header -->
     <header class="report-header">
       <div class="header-left">

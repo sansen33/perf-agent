@@ -57,7 +57,13 @@ function announce(msg) {
 // ---- Main render ---------------------------------------------------------
 function render(report) {
   if (!report) {
-    document.body.innerHTML = '<div class="loading-overlay"><div class="loading-spinner"></div><div class="loading-text">等待性能数据...</div></div>';
+    // Keep DOM intact — just show error state in report root
+    const root = document.getElementById('reportRoot');
+    if (root) {
+      root.innerHTML = '<div class="loading-overlay"><div class="loading-spinner"></div><div class="loading-text">等待性能数据...</div></div>';
+      root.classList.remove('hidden');
+    }
+    document.getElementById('initLoading')?.classList.add('hidden');
     return;
   }
 
@@ -1010,9 +1016,24 @@ chrome.runtime.onMessage.addListener((message) => {
 // ---- Load initial data ---------------------------------------------------
 (async function init() {
   try {
-    const resp = await chrome.runtime.sendMessage({ type: 'GET_REPORT' });
-    render(resp.report);
-  } catch (err) {
-    document.body.innerHTML = '<div class="loading-overlay"><div class="loading-text">加载失败: ' + (err.message || '未知错误') + '</div></div>';
+    // Read directly — extension pages have full chrome.storage access
+    let data = await chrome.storage.session.get('lastReport');
+    let report = data.lastReport;
+
+    // Fallback to local with expiry (mirrors background GET_REPORT)
+    if (!report) {
+      const localData = await chrome.storage.local.get('lastReport');
+      report = localData.lastReport;
+      if (report && report._expiresAt && Date.now() > report._expiresAt) {
+        await chrome.storage.local.remove('lastReport');
+        report = null;
+      }
+    }
+
+    render(report || null);
+  } finally {
+    // Always reveal — loading spinner hidden, report shown
+    document.getElementById('initLoading').classList.add('hidden');
+    document.getElementById('reportRoot').classList.remove('hidden');
   }
 })();
