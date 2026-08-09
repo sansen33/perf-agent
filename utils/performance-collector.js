@@ -67,8 +67,8 @@ const PerformanceCollector = {
     const longTasks = this._longTasksResult();
     const dom = this._domMetrics();
     const cls = this._clsResult();
+    const connection = this._connectionInfo();
     dom.longList = this._longListMetrics();
-
     const metrics = {
       url: location.href,
       userAgent: navigator.userAgent,
