@@ -84,6 +84,7 @@ const PerformanceCollector = {
       connection,
 
       coreWebVitals: {
+        fp: paint.fp,
         fcp: paint.fcp,
         lcp: paint.lcp,
         ttfb: nav ? nav.ttfb : null,
@@ -313,16 +314,19 @@ const PerformanceCollector = {
   // Detects scrollable containers with many structurally-similar children
   // but no evidence of virtual scrolling (DOM recycling / windowing).
   _longListMetrics() {
-    const MIN_CHILDREN = 50;
-    const SIMILARITY_RATIO = 0.6;
+    const MIN_CHILDREN = 80;
+    const SIMILARITY_RATIO = 0.7;
     const results = [];
 
     try {
       const allElements = document.querySelectorAll('*');
 
       for (const el of allElements) {
+        // Skip root elements — we want intentional scroll containers, not document body
+        if (el === document.body || el === document.documentElement) continue;
         // Fast path: skip elements with too few children
         if (el.children.length < MIN_CHILDREN) continue;
+
 
         // Must be scrollable (overflow or natural scroll)
         const hasOverflow = el.scrollHeight > el.clientHeight + 10;

@@ -78,8 +78,8 @@ const RuntimeUtils = {
    */
   ratingToScore(rating) {
     if (rating === 'good') return 100;
-    if (rating === 'needs-improvement') return 60;
-    if (rating === 'poor') return 25;
+    if (rating === 'needs-improvement') return 50;
+    if (rating === 'poor') return 20;
     return null; // null rating excluded from averages
   }
 };

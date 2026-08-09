@@ -50,13 +50,13 @@ const ReportGenerator = {
 
       // Core Web Vitals
       coreWebVitals: {
+        fp: { value: cwv.fp, unit: 'ms', rating: null },
         fcp: { value: cwv.fcp, unit: 'ms', rating: scores.fcp },
         lcp: { value: cwv.lcp, unit: 'ms', rating: scores.lcp },
         ttfb: { value: cwv.ttfb, unit: 'ms', rating: scores.ttfb },
         cls: { value: cwv.cls, unit: '', rating: scores.cls },
         inp: { value: cwv.inp, unit: 'ms', rating: scores.inp }
       },
-
       // Navigation breakdown
       navigation: metrics.navigation ? {
         ttfb: { value: metrics.navigation.ttfb, unit: 'ms' },
@@ -117,20 +117,24 @@ const ReportGenerator = {
     const scores = metrics.scores || {};
     const res = metrics.resources;
 
-    // loadingSpeed = average of available FCP/LCP/TTFB
-    const loadingVals = [scores.fcp, scores.lcp, scores.ttfb]
-      .map(r => this._computeScore(r))
-      .filter(v => v !== null);
+    // loadingSpeed — weighted: LCP ×2 (most user-visible), FCP, TTFB
+    const lcpScore = this._computeScore(scores.lcp);
+    const fcpScore = this._computeScore(scores.fcp);
+    const ttfbScore = this._computeScore(scores.ttfb);
+    const loadingVals = [];
+    if (fcpScore !== null) loadingVals.push({ v: fcpScore, w: 1 });
+    if (lcpScore !== null) loadingVals.push({ v: lcpScore, w: 2 });
+    if (ttfbScore !== null) loadingVals.push({ v: ttfbScore, w: 1 });
     const loadingSpeed = loadingVals.length
-      ? Math.round(loadingVals.reduce((a, b) => a + b, 0) / loadingVals.length)
+      ? Math.round(loadingVals.reduce((s, x) => s + x.v * x.w, 0) / loadingVals.reduce((s, x) => s + x.w, 0))
       : null;
 
-    // interactivity — prefer INP; fallback to TBT
+    // interactivity — prefer INP; fallback to TBT (aligned with rule thresholds)
     let interactivity = this._computeScore(scores.inp);
     if (interactivity === null && metrics.longTasks) {
       const tbt = metrics.longTasks.totalBlockingTimeMs;
       if (tbt != null) {
-        interactivity = tbt <= 200 ? 100 : tbt <= 600 ? 60 : 25;
+        interactivity = tbt <= 200 ? 100 : tbt <= 300 ? 50 : 20;
       }
     }
 
@@ -209,41 +213,59 @@ const ReportGenerator = {
       });
     };
 
-    // 1. lcp-poor
+    // 1. lcp-poor (two-tier: critical >4000, high >2500)
     if (cwv.lcp != null && cwv.lcp > 4000) {
       push('lcp-poor', 'critical', '优化最大内容绘制', 'loading', 'LCP', 'medium', 'high', null,
         ['定位 LCP 元素并优化加载优先级', '首屏图片转换为 WebP/AVIF 并设置响应式尺寸', '对关键图片和字体添加 preload，延迟非首屏资源'], cwv.lcp + 'ms', '4000ms');
+    } else if (cwv.lcp != null && cwv.lcp > 2500) {
+      push('lcp-poor', 'high', '缩短最大内容绘制', 'loading', 'LCP', 'medium', 'high', null,
+        ['定位 LCP 元素并优化加载优先级', '首屏图片转换为 WebP/AVIF 并设置响应式尺寸', '对关键图片和字体添加 preload，延迟非首屏资源'], cwv.lcp + 'ms', '2500ms');
     }
 
-    // 2. fcp-poor
+    // 2. fcp-poor (two-tier: high >3000, medium >1800)
     if (cwv.fcp != null && cwv.fcp > 3000) {
       push('fcp-poor', 'high', '缩短首屏内容绘制', 'loading', 'FCP', 'medium', 'high', null,
         ['内联关键 CSS 以消除渲染阻塞', '延迟非关键 CSS 和 JavaScript', '移除首屏渲染阻塞和重定向链'], cwv.fcp + 'ms', '3000ms');
+    } else if (cwv.fcp != null && cwv.fcp > 1800) {
+      push('fcp-poor', 'medium', '改善首屏内容绘制', 'loading', 'FCP', 'medium', 'medium', null,
+        ['内联关键 CSS 以消除渲染阻塞', '延迟非关键 CSS 和 JavaScript', '移除首屏渲染阻塞和重定向链'], cwv.fcp + 'ms', '1800ms');
     }
 
-    // 3. ttfb-poor
+    // 3. ttfb-poor (two-tier: high >1800, medium >800)
     if (cwv.ttfb != null && cwv.ttfb > 1800) {
       push('ttfb-poor', 'high', '降低服务器响应时间', 'server', 'TTFB', 'high', 'high', null,
         ['为 HTML 和 API 响应设置缓存策略', '接入就近 CDN 缩短网络延迟', '检查数据库查询、服务端计算和重定向开销'], cwv.ttfb + 'ms', '1800ms');
+    } else if (cwv.ttfb != null && cwv.ttfb > 800) {
+      push('ttfb-poor', 'medium', '改善服务器响应时间', 'server', 'TTFB', 'high', 'medium', null,
+        ['为 HTML 和 API 响应设置缓存策略', '接入就近 CDN 缩短网络延迟', '检查数据库查询、服务端计算和重定向开销'], cwv.ttfb + 'ms', '800ms');
     }
 
-    // 4. cls-poor
+    // 4. cls-poor (two-tier: high >0.25, medium >0.1)
     if (cwv.cls != null && cwv.cls > 0.25) {
       push('cls-poor', 'high', '消除布局偏移', 'stability', 'CLS', 'low', 'high', null,
         ['为图片和视频声明 width、height 或 aspect-ratio', '为广告和异步模块预留占位空间', '预加载关键字体并设置 font-display'], String(cwv.cls), '0.25');
+    } else if (cwv.cls != null && cwv.cls > 0.1) {
+      push('cls-poor', 'medium', '减少布局偏移', 'stability', 'CLS', 'low', 'medium', null,
+        ['为图片和视频声明 width、height 或 aspect-ratio', '为广告和异步模块预留占位空间', '预加载关键字体并设置 font-display'], String(cwv.cls), '0.1');
     }
 
-    // 5. inp-poor
+    // 5. inp-poor (two-tier: high >500, medium >200)
     if (cwv.inp != null && cwv.inp > 500) {
       push('inp-poor', 'high', '降低交互延迟', 'interactivity', 'INP', 'medium', 'high', null,
         ['拆分大型事件处理器为更小的任务单元', '将非关键工作通过 requestIdleCallback 调度到空闲时段', '减少交互响应期间的同步 DOM 读写操作'], cwv.inp + 'ms', '500ms');
+    } else if (cwv.inp != null && cwv.inp > 200) {
+      push('inp-poor', 'medium', '改善交互延迟', 'interactivity', 'INP', 'medium', 'medium', null,
+        ['拆分大型事件处理器为更小的任务单元', '将非关键工作通过 requestIdleCallback 调度到空闲时段', '减少交互响应期间的同步 DOM 读写操作'], cwv.inp + 'ms', '200ms');
     }
 
-    // 6. tbt-high
+    // 6. tbt-high (two-tier: high >300, medium >200)
     const tbt = metrics.longTasks?.totalBlockingTimeMs;
     if (tbt != null && tbt > 300) {
       push('tbt-high', 'high', '拆分主线程长任务', 'interactivity', 'TBT', 'medium', 'high', null,
         ['将长任务切分到 50ms 以内', '延迟加载第三方脚本', '将纯计算任务迁移到 Web Worker'], tbt + 'ms', '300ms');
+    } else if (tbt != null && tbt > 200) {
+      push('tbt-high', 'medium', '优化主线程长任务', 'interactivity', 'TBT', 'medium', 'medium', null,
+        ['将长任务切分到 50ms 以内', '延迟加载第三方脚本', '将纯计算任务迁移到 Web Worker'], tbt + 'ms', '200ms');
     }
 
     // 7. resource-heavy
@@ -262,12 +284,12 @@ const ReportGenerator = {
         totalCount + ' 个请求', '100 个请求');
     }
 
-    // 9. slow-resources
+    // 9. slow-resources (require ≥2 to avoid false positives from single large media)
     const slowCount = metrics.resources?.slowResources?.length;
-    if (slowCount != null && slowCount > 0) {
+    if (slowCount != null && slowCount >= 2) {
       push('slow-resources', 'medium', '优化慢资源', 'resources', null, 'medium', 'medium', null,
         ['通过 Network 瀑布图定位慢请求', '配置 CDN 或缓存策略加快响应', '压缩响应体并缩短后端处理耗时'],
-        slowCount + ' 个慢资源', '0 个');
+        slowCount + ' 个慢资源', '≤1 个');
     }
 
     // 10. large-dom
@@ -286,10 +308,12 @@ const ReportGenerator = {
         maxDepth + ' 层', '32 层');
     }
 
-    // 12. image-dimensions
+    // 12. image-dimensions (HIGH only when ≥2 images or CLS>0.05; single image = LOW)
     const imgsWithoutSize = metrics.dom?.imagesWithoutSize;
     if (imgsWithoutSize != null && imgsWithoutSize > 0) {
-      push('image-dimensions', 'high', '声明图片展示尺寸', 'stability', null, 'low', 'high', null,
+      const clsBad = cwv.cls != null && cwv.cls > 0.05;
+      const severity = (imgsWithoutSize >= 2 || clsBad) ? 'high' : 'low';
+      push('image-dimensions', severity, '声明图片展示尺寸', 'stability', null, 'low', 'high', null,
         ['为 <img> 补充 width 和 height 属性', '使用 aspect-ratio CSS 属性预留空间', '异步加载图片使用同尺寸占位符'],
         imgsWithoutSize + ' 张图片', '0 张');
     }

@@ -1951,6 +1951,7 @@ test('Report rendering states', async (t) => {
   await t.test('null INP renders 暂无交互样本', () => {
     const report = {
       coreWebVitals: {
+        fp: { value: 400, rating: null },
         fcp: { value: 1000, rating: 'good' },
         lcp: { value: 2000, rating: 'good' },
         ttfb: { value: 400, rating: 'good' },
@@ -1962,8 +1963,8 @@ test('Report rendering states', async (t) => {
     exports.renderVitals(report);
 
     const vitalsGrid = docStub.getElementById('vitalsGrid');
-    assert.equal(vitalsGrid._children.length, 5);
-    const inpCard = vitalsGrid._children[4];
+    assert.equal(vitalsGrid._children.length, 6);
+    const inpCard = vitalsGrid._children[5];
     // INP card should have 3 children (name, value, rating)
     // Value should be '暂无交互样本'
     const valueEl = inpCard._children[1];

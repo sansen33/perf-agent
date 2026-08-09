@@ -205,17 +205,18 @@ function renderOverallScore(report) {
 // ---- Core Web Vitals ----------------------------------------------------
 function renderVitals(report) {
   const vitals = [
-    { key: 'fcp', name: 'FCP', desc: '首次内容绘制', unit: 'ms' },
-    { key: 'lcp', name: 'LCP', desc: '最大内容绘制', unit: 'ms' },
-    { key: 'ttfb', name: 'TTFB', desc: '首字节时间', unit: 'ms' },
-    { key: 'cls', name: 'CLS', desc: '累积布局偏移', unit: '' },
-    { key: 'inp', name: 'INP', desc: '下次绘制交互延迟', unit: 'ms' }
+    { key: 'fp', name: 'FP', desc: '首次绘制', unit: 'ms', rated: false },
+    { key: 'fcp', name: 'FCP', desc: '首次内容绘制', unit: 'ms', rated: true },
+    { key: 'lcp', name: 'LCP', desc: '最大内容绘制', unit: 'ms', rated: true },
+    { key: 'ttfb', name: 'TTFB', desc: '首字节时间', unit: 'ms', rated: true },
+    { key: 'cls', name: 'CLS', desc: '累积布局偏移', unit: '', rated: true },
+    { key: 'inp', name: 'INP', desc: '下次绘制交互延迟', unit: 'ms', rated: true }
   ];
 
   const el = document.getElementById('vitalsGrid');
   el.innerHTML = '';
 
-  for (const { key, name, desc, unit } of vitals) {
+  for (const { key, name, desc, unit, rated } of vitals) {
     const m = report.coreWebVitals?.[key];
     const card = document.createElement('div');
     card.className = 'vital-card';
@@ -245,6 +246,12 @@ function renderVitals(report) {
       card.appendChild(nameDiv);
       card.appendChild(valueDiv);
       card.appendChild(unitDiv);
+    } else if (!rated) {
+      // Informational metric — no rating badge
+      valueDiv.className = 'vital-value';
+      valueDiv.textContent = m.value + unit;
+      card.appendChild(nameDiv);
+      card.appendChild(valueDiv);
     } else {
       const v = m.value;
       const r = m.rating;
