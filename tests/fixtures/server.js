@@ -9,44 +9,80 @@ const PORT = 4173;
 const HOST = '127.0.0.1';
 
 // Build a deep-nested DOM (33 levels) with 1601 total nodes
+// Build a realistic H5 landing page with controlled performance characteristics.
+// Triggers: deep-dom (33 levels), large-dom (1601+ nodes), image-dimensions, long-tasks.
 function buildFixtureHTML() {
-  // Start with deep nesting
+  // Deep nested component tree (simulates component framework nesting)
   let deep = '';
   for (let i = 0; i < 33; i++) {
-    deep += `<div id="deep-${i}">`;
+    deep += `<div class="card-stack-${i}" style="padding:1px">`;
   }
-  // Add many siblings (to reach 1601 nodes)
+  // Bulk nodes (simulates large product grid)
   for (let i = 0; i < 50; i++) {
-    deep += `<span class="bulk bulk-${i}"><span></span><span></span><span></span><span></span><span></span></span>`;
+    deep += `<span class="product-chip chip-${i}"><span class="chip-icon"></span><span class="chip-label">标签${i}</span><span class="chip-badge"></span><span class="chip-dot"></span><span class="chip-arrow"></span></span>`;
   }
   for (let i = 0; i < 32; i++) {
     deep += `</div>`;
   }
 
   return `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="UTF-8"><title>Fixture Page</title>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fixture Page - 移动端落地页</title>
 <link rel="stylesheet" href="/assets/fixture.css">
 <style>
-  body { margin: 0; font-family: sans-serif; }
-  .hero { height: 200px; background: linear-gradient(135deg, #667eea, #764ba2); }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a2e;background:#f5f5f7;line-height:1.6}
+  .hero{position:relative;height:320px;background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 40%,#ec4899 100%);overflow:hidden}
+  .hero::after{content:'';position:absolute;top:-50%;right:-20%;width:300px;height:300px;background:rgba(255,255,255,.08);border-radius:50%}
+  .hero-content{position:relative;z-index:1;padding:48px 24px 0;color:#fff}
+  .hero-content h1{font-size:28px;font-weight:800;margin-bottom:8px;text-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .hero-content p{font-size:15px;opacity:.85;margin-bottom:24px}
+  .cta-btn{display:inline-block;padding:12px 32px;background:#fff;color:#6366f1;border-radius:24px;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+  .section{padding:24px 20px}
+  .section h2{font-size:18px;font-weight:700;margin-bottom:12px;color:#1a1a2e}
+  .card-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .product-card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .product-card .thumb{width:100%;height:120px;background:#eef2ff;border-radius:8px;margin-bottom:10px;display:flex;align-items:center;justify-content:center;color:#6366f1;font-size:32px}
+  .product-card .name{font-size:14px;font-weight:600;margin-bottom:4px}
+  .product-card .price{font-size:16px;font-weight:800;color:#6366f1}
+  .product-card .meta{font-size:11px;color:#9ca3af;margin-top:4px}
+  .footer{text-align:center;padding:32px 20px;font-size:12px;color:#9ca3af}
 </style>
 </head>
 <body>
+  <div class="hero">
+    <div class="hero-content">
+      <h1>Fixture Page 性能测试</h1>
+      <p>模拟典型移动端 H5 落地页：渐变 Hero、产品卡片、深层组件嵌套、长任务脚本</p>
+      <a class="cta-btn" href="#products">立即体验</a>
+    </div>
+  </div>
   <div id="app">
-    <div class="hero"></div>
-    <div class="content">
-      <h1>Fixture Page for Performance Testing</h1>
-      <img src="/assets/fixture.svg" alt="test image without dimensions">
-      <p>This page has known performance characteristics for testing.</p>
+    <div class="section">
+      <h2>推荐产品</h2>
+      <div class="card-grid" id="products">
+        <div class="product-card"><div class="thumb">📱</div><div class="name">智能手机 Pro</div><div class="price">¥4,999</div><div class="meta">已售 2.3 万件</div></div>
+        <div class="product-card"><div class="thumb">💻</div><div class="name">轻薄笔记本</div><div class="price">¥6,299</div><div class="meta">已售 1.8 万件</div></div>
+        <div class="product-card"><div class="thumb">⌚</div><div class="name">智能手表 S3</div><div class="price">¥1,299</div><div class="meta">新品上市</div></div>
+        <div class="product-card"><div class="thumb">🎧</div><div class="name">降噪耳机</div><div class="price">¥899</div><div class="meta">热销爆款</div></div>
+      </div>
+    </div>
+    <div class="section">
+      <h2>品牌合作</h2>
+      <img src="/assets/fixture.svg" alt="合作品牌标识" style="width:100%;max-width:400px;display:block;margin:0 auto">
+      <p style="text-align:center;font-size:13px;color:#6b7280;margin-top:8px">以上品牌已通过性能认证</p>
+    </div>
+    <div class="section">
+      <h2>深入探索</h2>
       ${deep}
     </div>
   </div>
+  <div class="footer">© 2026 PerfAgent Fixture · 仅供性能测试使用</div>
   <script src="/assets/fixture.js"></` + `script>
   <script>
-    // Simulate a >350ms main-thread task
-    const start = performance.now();
-    while (performance.now() - start < 360) { /* block */ }
+    // Simulate a >350ms third-party analytics initialization
+    var _analyticsStart = performance.now();
+    while (performance.now() - _analyticsStart < 360) { /* blocking init */ }
   </` + `script>
 </body>
 </html>`;
@@ -251,24 +287,56 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // GET /assets/fixture.css
+  // GET /assets/fixture.css — realistic external stylesheet
   if (req.method === 'GET' && url.pathname === '/assets/fixture.css') {
     res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' });
-    res.end('.hero { background: linear-gradient(135deg, #667eea, #764ba2); }\n');
+    res.end([
+      '.hero { background: linear-gradient(135deg, #667eea, #764ba2); }',
+      '.hero-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.08); }',
+      '.nav-bar { display: flex; align-items: center; padding: 12px 16px; gap: 12px; }',
+      '.nav-logo { width: 32px; height: 32px; border-radius: 8px; background: rgba(255,255,255,.2); }',
+      '.nav-title { font-size: 16px; font-weight: 600; color: #fff; }',
+      '.search-bar { margin: 0 16px; padding: 10px 14px; background: rgba(255,255,255,.15); border-radius: 20px; }',
+      '.search-bar input { background: none; border: none; color: #fff; font-size: 14px; width: 100%; outline: none; }',
+      '.banner-carousel { display: flex; gap: 12px; padding: 12px 16px; overflow-x: auto; scroll-snap-type: x mandatory; }',
+      '.banner-slide { flex: 0 0 280px; height: 140px; background: linear-gradient(135deg, #667eea, #8b5cf6); border-radius: 12px; scroll-snap-align: start; }',
+      '.tab-bar { display: flex; gap: 0; padding: 0 16px; border-bottom: 1px solid #eee; }',
+      '.tab-item { padding: 10px 16px; font-size: 14px; font-weight: 500; color: #6b7280; border-bottom: 2px solid transparent; }',
+      '.tab-item.active { color: #6366f1; border-bottom-color: #6366f1; }',
+      '.loading-skeleton { height: 16px; background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 4px; }',
+      '@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }',
+      '.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; z-index: 1000; }',
+      '.modal-sheet { width: 100%; max-width: 480px; background: #fff; border-radius: 20px 20px 0 0; padding: 24px 20px; }',
+    ].join('\n') + '\n');
     return;
   }
 
-  // GET /assets/fixture.js
+  // GET /assets/fixture.js — realistic third-party analytics stub
   if (req.method === 'GET' && url.pathname === '/assets/fixture.js') {
     res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
-    res.end('window.fixtureResourceLoaded = true;\n');
+    res.end([
+      'window.fixtureResourceLoaded = true;',
+      '(function(){',
+      "  var events = [];",
+      "  window._fixtureAnalytics = {",
+      "    track: function(e,d){ events.push({ event: e, data: d, ts: Date.now() }); },",
+      "    getEvents: function(){ return events; },",
+      "    getPageInfo: function(){ return { url: location.href, referrer: document.referrer, viewport: { w: innerWidth, h: innerHeight } }; }",
+      "  };",
+      '  window._fixtureAnalytics.track("page_view", { title: document.title });',
+      '})();',
+    ].join('\n') + '\n');
     return;
   }
 
-  // GET /assets/fixture.svg
+  // GET /assets/fixture.svg — logo-style vector graphic
   if (req.method === 'GET' && url.pathname === '/assets/fixture.svg') {
     res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8' });
-    res.end('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="40" fill="#6366f1"/></svg>\n');
+    res.end('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60" viewBox="0 0 200 60">'
+      + '<rect width="200" height="60" rx="10" fill="#f5f5f7"/>'
+      + '<circle cx="30" cy="30" r="18" fill="#6366f1"/>'
+      + '<text x="60" y="37" font-family="sans-serif" font-size="20" font-weight="700" fill="#1a1a2e">PerfAgent</text>'
+      + '</svg>\n');
     return;
   }
 
