@@ -81,7 +81,8 @@ const ReportGenerator = {
         totalNodes: metrics.dom.totalNodes,
         maxDepth: metrics.dom.maxDepth,
         imagesWithoutSize: metrics.dom.imagesWithoutSize,
-        largeDOM: metrics.dom.largeDOM
+        largeDOM: metrics.dom.largeDOM,
+        longList: metrics.dom.longList || null
       } : null,
 
       // Memory
@@ -150,6 +151,10 @@ const ReportGenerator = {
       }
       const slowCount = res.slowResources ? res.slowResources.length : 0;
       resourceEfficiency -= Math.min(slowCount * 5, 30);
+      // Long list without virtualization penalizes resource efficiency
+      if (metrics.dom?.longList?.hasUnoptimizedLongList) {
+        resourceEfficiency = Math.max(0, resourceEfficiency - 25);
+      }
       resourceEfficiency = Math.max(0, Math.min(100, resourceEfficiency));
     }
 
@@ -297,6 +302,21 @@ const ReportGenerator = {
           ['释放不再使用的事件监听器和定时器', '对大数据集使用分页或虚拟化', '通过 Heap Snapshot 排查保留对象'],
           `${usedJSHeapMB}MB / ${limitMB}MB`, '80% 堆上限');
       }
+    }
+
+    // 14. unvirtualized-long-list
+    const longList = metrics.dom?.longList;
+    if (longList && longList.hasUnoptimizedLongList) {
+      const worst = longList.longListContainers.find(c => !c.hasVirtualization);
+      const childCount = worst ? worst.childCount : longList.unoptimizedCount;
+      const detail = worst
+        ? `${worst.tagName}.${worst.className || '(anonymous)'} 容器内 ${childCount} 个同类子节点未使用虚拟滚动`
+        : null;
+      push('unvirtualized-long-list', 'high', '长列表启用虚拟滚动', 'dom', null, 'medium', 'high', detail,
+        ['使用虚拟滚动库渲染长列表（react-window / vue-virtual-scroller / TanStack Virtual）',
+         '为列表项设置固定高度以支持虚拟化回收计算',
+         '按需渲染可视区域 ± 缓冲区的 DOM 节点，控制在 200 以内'],
+        `${childCount} 个列表项`, '虚拟化渲染');
     }
 
     // Sort: severity order (critical > high > medium > low), then by rule order

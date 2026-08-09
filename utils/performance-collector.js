@@ -67,7 +67,7 @@ const PerformanceCollector = {
     const longTasks = this._longTasksResult();
     const dom = this._domMetrics();
     const cls = this._clsResult();
-    const connection = this._connectionInfo();
+    dom.longList = this._longListMetrics();
 
     const metrics = {
       url: location.href,
@@ -307,6 +307,120 @@ const PerformanceCollector = {
       viewportHeight: window.innerHeight,
       devicePixelRatio: window.devicePixelRatio
     };
+  },
+
+  // ---- Long List Detection ------------------------------------------------
+  // Detects scrollable containers with many structurally-similar children
+  // but no evidence of virtual scrolling (DOM recycling / windowing).
+  _longListMetrics() {
+    const MIN_CHILDREN = 50;
+    const SIMILARITY_RATIO = 0.6;
+    const results = [];
+
+    try {
+      const allElements = document.querySelectorAll('*');
+
+      for (const el of allElements) {
+        // Fast path: skip elements with too few children
+        if (el.children.length < MIN_CHILDREN) continue;
+
+        // Must be scrollable (overflow or natural scroll)
+        const hasOverflow = el.scrollHeight > el.clientHeight + 10;
+        if (!hasOverflow || el.clientHeight === 0) continue;
+
+        const children = Array.from(el.children);
+
+        // Check structural similarity — same tagName ratio
+        const tagCounts = {};
+        for (const child of children) {
+          tagCounts[child.tagName] = (tagCounts[child.tagName] || 0) + 1;
+        }
+        const entries = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
+        if (entries.length === 0) continue;
+        const dominantRatio = entries[0][1] / children.length;
+        if (dominantRatio < SIMILARITY_RATIO) continue;
+
+        // Check for virtualization indicators
+        const hasVirtualization = this._checkVirtualization(el, children);
+
+        results.push({
+          tagName: el.tagName,
+          className: (el.className && typeof el.className === 'string')
+            ? el.className.substring(0, 80) : '',
+          childCount: children.length,
+          dominantTag: entries[0][0],
+          dominantRatio: Math.round(dominantRatio * 100),
+          hasVirtualization,
+          containerHeight: el.clientHeight,
+          scrollHeight: el.scrollHeight
+        });
+
+        // Limit to top 5 worst offenders
+        if (results.length >= 5) break;
+      }
+    } catch (_) { /* DOM walk may fail on some pages */ }
+
+    // Sort by childCount desc
+    results.sort((a, b) => b.childCount - a.childCount);
+
+    const unoptimized = results.filter(r => !r.hasVirtualization);
+    return {
+      longListContainers: results.slice(0, 3),
+      unoptimizedCount: unoptimized.length,
+      hasUnoptimizedLongList: unoptimized.length > 0
+    };
+  },
+
+  // Check common virtual-scroller patterns on a container's children.
+  _checkVirtualization(container, children) {
+    try {
+      // Pattern 1: Fixed/absolute positioning with transforms (react-window, react-virtualized)
+      let transformCount = 0;
+      for (let i = 0; i < Math.min(children.length, 30); i++) {
+        const style = getComputedStyle(children[i]);
+        if ((style.position === 'absolute' || style.position === 'fixed') && style.transform !== 'none') {
+          transformCount++;
+        }
+      }
+      if (transformCount >= 3) return true;
+
+      // Pattern 2: data-virtual-index or data-index attributes (vue-virtual-scroller, tanstack)
+      for (let i = 0; i < Math.min(children.length, 10); i++) {
+        const c = children[i];
+        if (c.hasAttribute('data-index') || c.hasAttribute('data-virtual-index') ||
+            c.hasAttribute('data-key') || c.hasAttribute('data-item-index')) {
+          return true;
+        }
+      }
+
+      // Pattern 3: Only ~1.5x visible children rendered but scroll area is large
+      const containerHeight = container.clientHeight;
+      if (containerHeight > 0 && children.length > 0) {
+        const sampleSize = Math.min(children.length, 20);
+        let totalHeight = 0;
+        for (let i = 0; i < sampleSize; i++) {
+          totalHeight += children[i].offsetHeight;
+        }
+        const avgChildHeight = totalHeight / sampleSize;
+        if (avgChildHeight > 0) {
+          const expectedVisible = Math.ceil(containerHeight / avgChildHeight);
+          if (children.length <= expectedVisible * 1.5 && container.scrollHeight > containerHeight * 3) {
+            return true;
+          }
+        }
+      }
+
+      // Pattern 4: Large top-padding/margin spacer (virtual list phantom row)
+      const firstChild = children[0];
+      if (firstChild) {
+        const firstStyle = getComputedStyle(firstChild);
+        const marginTop = parseFloat(firstStyle.marginTop) || 0;
+        const paddingTop = parseFloat(firstStyle.paddingTop) || 0;
+        if (marginTop > containerHeight || paddingTop > containerHeight) return true;
+      }
+    } catch (_) { /* getComputedStyle may fail on detached elements */ }
+
+    return false;
   },
 
   // ---- Connection Info --------------------------------------------------

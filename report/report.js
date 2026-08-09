@@ -441,6 +441,15 @@ function renderDomMemory(report) {
       value: dom.imagesWithoutSize != null ? String(dom.imagesWithoutSize) : '暂无样本',
       detail: dom.imagesWithoutSize > 0 ? '⚠ 影响 CLS' : ''
     });
+    if (dom.longList && dom.longList.unoptimizedCount > 0) {
+      const worst = dom.longList.longListContainers.find(c => !c.hasVirtualization);
+      const count = worst ? worst.childCount : dom.longList.unoptimizedCount;
+      items.push({
+        label: '长列表未虚拟化',
+        value: count != null ? count.toLocaleString() + ' 项' : '检测到',
+        detail: '⚠ 大量列表项直接渲染，滚动性能差'
+      });
+    }
   }
 
   if (mem) {
